@@ -251,5 +251,54 @@ class CheckSkillsTests(unittest.TestCase):
         self.assertEqual(check_skills.check(check_skills.ROOT), [])
 
 
+class OwnSkillTests(unittest.TestCase):
+    """Skill do kit tự viết: không ghim SHA-256, nhưng `origin` không được thành cửa thoát cho bản chép."""
+
+    setUp = CheckSkillsTests.setUp
+    problems = CheckSkillsTests.problems
+    assert_problem = CheckSkillsTests.assert_problem
+    edit_manifest = CheckSkillsTests.edit_manifest
+
+    def add_own(self, **extra) -> Path:
+        directory = self.root / ".claude" / "skills" / "own"
+        write(directory / "SKILL.md", SKILL_MD.replace("alpha", "own"))
+        readme = self.root / "skills" / "README.md"
+        write(readme, readme.read_text(encoding="utf-8") + "\n`own`\n")
+        entry = {"name": "own", "path": ".claude/skills/own", "origin": "kit", "active_in_this_repo": True, **extra}
+        self.edit_manifest(lambda m: m["skills"].append(entry))
+        return directory
+
+    def test_an_own_skill_passes_and_may_be_edited(self):
+        directory = self.add_own()
+        write(directory / "references" / "x.md", "mới")
+        self.assertEqual(self.problems(), [])
+
+    def test_origin_does_not_switch_off_a_vendored_pin(self):
+        self.edit_manifest(lambda m: m["skills"][0].update(origin="kit"))
+        self.assert_problem("alpha: skill tự viết (origin kit) không được ghi source, commit")
+
+    def test_an_unknown_origin_fails(self):
+        self.add_own(origin="friend")
+        self.assert_problem("origin `friend` không hợp lệ")
+
+    def test_an_own_skill_is_still_checked(self):
+        directory = self.add_own(active_in_this_repo=False)
+        write(directory / "SKILL.md", SKILL_MD)
+        write(directory / "__pycache__" / "x.pyc", "x")
+        (directory / "link").symlink_to(directory / "SKILL.md")
+        for fragment in ("active_in_this_repo", "phải trùng tên thư mục `own`", "file rác", "symlink `link`"):
+            self.assert_problem(fragment)
+
+    def test_an_own_skill_without_skill_md_fails(self):
+        (self.add_own() / "SKILL.md").unlink()
+        write(self.root / ".claude" / "skills" / "own" / "x.md", "x")
+        self.assert_problem("own: thiếu SKILL.md")
+
+    def test_update_refuses_an_own_skill(self):
+        self.add_own()
+        with self.assertRaises(SystemExit):
+            check_skills.update(self.root, "own", COMMIT)
+
+
 if __name__ == "__main__":
     unittest.main()

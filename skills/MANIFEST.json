@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Bản chép đã ghim của skill bên thứ ba. SHA-256 từng file do scripts/check_skills.py kiểm; chỉ cập nhật bằng --update sau khi đọc diff. Xem skills/README.md.",
+  "note": "Bản chép đã ghim của skill bên thứ ba. SHA-256 từng file do scripts/check_skills.py kiểm; chỉ cập nhật bằng --update sau khi đọc diff. Xem skills/README.md. Mục có \"origin\": \"kit\" là skill do kit tự viết, không ghim SHA-256.",
   "skills": [
     {
       "name": "design-taste-frontend",
@@ -138,6 +138,12 @@
         "references/typography-color.md": "df30d9f4c730cc7f28cbea72325aa6b48401a639847dc533950769027323489f",
         "templates/brand-spec.md": "fddbeba65446fb6b07c9cf35868b0b3913cda5017de028c5a9c163f81dce53ea"
       }
+    },
+    {
+      "name": "tech-lab-ui",
+      "path": ".claude/skills/tech-lab-ui",
+      "origin": "kit",
+      "active_in_this_repo": true
     }
   ]
 }

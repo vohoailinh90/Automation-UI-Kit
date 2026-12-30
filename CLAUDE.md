@@ -18,9 +18,18 @@ Giữ bản pin:
 - Không sửa trực tiếp file đã chép; quy tắc riêng của kit viết ở file này.
 - Nâng phiên bản: tải `skills/taste-skill/SKILL.md` và `LICENSE` ở commit mới, đọc diff, rồi cập nhật commit và SHA-256 trong `THIRD_PARTY_NOTICES.md`.
 
+## Skill `tech-lab-ui` (kit tự viết)
+
+`.claude/skills/tech-lab-ui/` là skill do kit viết cho app kiểu "phòng lab kỹ thuật" (tham chiếu phong cách: onenetlab.com): nền navy, sơ đồ kéo-thả, lộ trình bằng cáp, tủ rack, console.
+
+- **Chỉ dùng khi người dùng muốn phong cách này** hoặc dựng app học tập, mô phỏng, trình soạn sơ đồ. Dashboard và màn hình nội bộ có sẵn của kit vẫn theo kit.
+- Khi dùng nó thì **không** dùng cùng `design-taste-frontend`: skill kia cấm terminal trong hero và hạn chế SVG tự vẽ, trái với phong cách này.
+- Token nằm trên class `tech-lab`, không sửa `src/index.css` hay `src/components/ui/`. Route mới vẫn phải thêm vào mảng `pages` của `e2e/dashboards-a11y.spec.ts`.
+- Sửa trực tiếp được (không ghim), nhưng CI không biên dịch `assets/`: xem "Skill kit tự viết" trong [skills/README.md](skills/README.md).
+
 ## Kho skill giao diện (`skills/`)
 
-`skills/` là kho bản chép đã ghim của skill giao diện (`frontend-design`, `ui-ux-pro-max`, `swiftui-design-skill`) để repo khác lấy dùng. Hai skill đang bật ở kit nằm ở `.claude/skills/`: `design-taste-frontend` (mục trên) và `swiftui-liquid-glass` (mục dưới). Danh mục, cách dùng ở repo khác và những skill cố ý không chép (Impeccable): [skills/README.md](skills/README.md).
+`skills/` là kho bản chép đã ghim của skill giao diện (`frontend-design`, `ui-ux-pro-max`, `swiftui-design-skill`) để repo khác lấy dùng. Hai skill chép đang bật ở kit nằm ở `.claude/skills/`: `design-taste-frontend` (mục trên) và `swiftui-liquid-glass` (mục dưới). Danh mục, cách dùng ở repo khác và những skill cố ý không chép (Impeccable): [skills/README.md](skills/README.md).
 
 - Skill trong `skills/` **không tự nạp** ở kit. Đừng chép chúng sang `.claude/skills/` để "dùng thử": kit đã có `design-taste-frontend`, và hai skill định hướng thẩm mỹ chồng nhau. Bật hẳn một skill là `git mv` rồi sửa manifest và các tài liệu nhắc tới nó (cách làm ở "Giữ bản ghim" của `skills/README.md`), không chép.
 - Không sửa file trong `skills/`. `python3 scripts/check_skills.py` (CI chạy) bắt mọi lệch so với `skills/MANIFEST.json`. Nâng phiên bản và thêm skill mới theo mục "Giữ bản ghim" của README đó, kể cả bước quét và đọc toàn bộ `SKILL.md`.

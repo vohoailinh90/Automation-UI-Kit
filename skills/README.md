@@ -2,7 +2,7 @@
 
 Bản chép **đã ghim** của các skill giao diện cho agent (Claude Code và các agent đọc `SKILL.md`), để các repo khác lấy từ một chỗ thay vì mỗi nơi cài một kiểu bằng `npx skills add` (lệnh đó lấy HEAD, nên bản nào cũng có thể đổi dưới chân bạn).
 
-Phần lớn skill dưới đây nằm ở `skills/`, **không nằm trong `.claude/skills/`**, nên Claude làm việc ở kit này **không tự nạp** chúng: chúng chỉ là kho. Riêng `design-taste-frontend` và `swiftui-liquid-glass` đang bật ở kit: hai skill này nằm ở `.claude/skills/` (xem [CLAUDE.md](../CLAUDE.md)) và được ghi vào cùng manifest để kiểm cùng một cách.
+Phần lớn skill dưới đây nằm ở `skills/`, **không nằm trong `.claude/skills/`**, nên Claude làm việc ở kit này **không tự nạp** chúng: chúng chỉ là kho. Riêng `design-taste-frontend` và `swiftui-liquid-glass` đang bật ở kit: hai skill này nằm ở `.claude/skills/` (xem [CLAUDE.md](../CLAUDE.md)) và được ghi vào cùng manifest để kiểm cùng một cách. `tech-lab-ui` cũng nằm ở đó nhưng do kit tự viết (mục dưới).
 
 ## Có gì trong kho
 
@@ -22,6 +22,14 @@ Vài điều cần biết về `ui-ux-pro-max`:
 - Không chép `scripts/tests/` và `scripts/validate_data.py` của upstream: đó là bộ kiểm tra dữ liệu của tác giả, có gọi mạng và chạy lệnh con, không cần để tra cứu.
 - `SKILL.md` của nó viết đường dẫn theo `${CLAUDE_PLUGIN_ROOT}`, đúng khi cài như plugin. Chép làm skill dự án thì chạy: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<truy vấn>" --domain style`. Đã thử chạy script này từ bản chép trong kho. Nội dung gốc không sửa.
 
+## Skill kit tự viết
+
+| Skill | Hợp với | Mã kèm theo |
+| --- | --- | --- |
+| `tech-lab-ui` | App học tập, mô phỏng kỹ thuật kiểu "phòng lab" (tham chiếu phong cách: onenetlab.com): nền navy, sơ đồ mạng kéo-thả, lộ trình bằng cáp, danh mục dạng tủ rack, hero có console. **Đang bật ở kit này**, nằm ở `.claude/skills/` | Mẫu React + Tailwind v4 trong `assets/`; riêng sơ đồ cần `@xyflow/react` 13 (kit chưa cài) |
+
+Skill tự viết ghi `"origin": "kit"` trong manifest, không có commit hay SHA-256, nên sửa trực tiếp được. CI vẫn kiểm vị trí, tên và file rác, nhưng **không biên dịch** mã trong `assets/`: sửa mã đó thì chép vào một dự án, chạy `tsc`, build và mở trình duyệt xem trước khi commit.
+
 ## Chưa chép, và vì sao
 
 | Của ai | Tình trạng | Lý do |
@@ -33,7 +41,7 @@ Vài điều cần biết về `ui-ux-pro-max`:
 ## Dùng ở repo khác
 
 1. Lấy kit về: trong phiên Claude Code của repo đích gắn `vohoailinh90/Automation-UI-Kit` (quyền đọc đủ vì repo công khai) rồi clone, hoặc `git clone --depth 1 https://github.com/vohoailinh90/Automation-UI-Kit`.
-2. Chép **cả thư mục** skill, giấy phép đi kèm: `cp -r <kit>/skills/frontend-design <repo-đích>/.claude/skills/frontend-design`. Đường dẫn thật của từng skill là `path` trong `MANIFEST.json`: `skills/<tên>`, trừ hai skill đang bật ở kit nằm ở `.claude/skills/<tên>`. Không chép riêng `SKILL.md`, không dùng symlink, không `npx skills add`.
+2. Chép **cả thư mục** skill, giấy phép đi kèm: `cp -r <kit>/skills/frontend-design <repo-đích>/.claude/skills/frontend-design`. Đường dẫn thật của từng skill là `path` trong `MANIFEST.json`: `skills/<tên>`, trừ các skill đang bật ở kit nằm ở `.claude/skills/<tên>`. Không chép riêng `SKILL.md`, không dùng symlink, không `npx skills add`.
 3. Ghi vào `CLAUDE.md` của repo đích skill nào áp dụng cho loại màn hình nào, như `CLAUDE.md` của kit làm với taste-skill, để các skill không giẫm lên nhau.
 
 Cách chọn (đây là khuyến nghị của kit, không phải của tác giả các skill):
@@ -45,8 +53,8 @@ Cách chọn (đây là khuyến nghị của kit, không phải của tác gi�
 
 ## Giữ bản ghim
 
-- `python3 scripts/check_skills.py` kiểm từng file với SHA-256 trong manifest, tên thư mục với `name:` trong `SKILL.md`, file giấy phép, commit 40 ký tự và việc README này nhắc tên mọi skill. Mọi thư mục dưới `skills/` **và** `.claude/skills/` phải có trong manifest: gỡ một mục khỏi manifest không đưa skill đó ra khỏi vòng kiểm mà làm CI đỏ (hiện kit chưa có skill tự viết dưới `.claude/skills/`; khi có thì phải bàn lại quy tắc này). CI chạy lệnh này; file đổi một byte, thiếu hay thừa đều làm CI đỏ, kể cả `__pycache__` hay `.DS_Store` bị `git add -f` vào (chạy script của skill ngay trong kho thì xóa `__pycache__` trước khi kiểm). Script bắt thay đổi vô ý hoặc lẻ tẻ; ai sửa cả file lẫn SHA-256 trong cùng một commit thì chỉ lộ ra ở diff của PR, nên diff của `MANIFEST.json` phải được đọc.
-- **Không sửa file đã chép.** Quy tắc riêng của kit viết ở CLAUDE.md hoặc README này.
+- `python3 scripts/check_skills.py` kiểm từng file với SHA-256 trong manifest, tên thư mục với `name:` trong `SKILL.md`, file giấy phép, commit 40 ký tự và việc README này nhắc tên mọi skill. Mọi thư mục dưới `skills/` **và** `.claude/skills/` phải có trong manifest: gỡ một mục khỏi manifest không đưa skill đó ra khỏi vòng kiểm mà làm CI đỏ (skill kit tự viết cũng phải có mục, với `"origin": "kit"`). CI chạy lệnh này; file đổi một byte, thiếu hay thừa đều làm CI đỏ, kể cả `__pycache__` hay `.DS_Store` bị `git add -f` vào (chạy script của skill ngay trong kho thì xóa `__pycache__` trước khi kiểm). Script bắt thay đổi vô ý hoặc lẻ tẻ; ai sửa cả file lẫn SHA-256 trong cùng một commit thì chỉ lộ ra ở diff của PR, nên diff của `MANIFEST.json` phải được đọc.
+- **Không sửa file đã chép** (skill kit tự viết thì sửa được). Quy tắc riêng của kit viết ở CLAUDE.md hoặc README này.
 - **Bật hay tắt một skill ở kit** là `git mv` giữa `skills/<tên>` và `.claude/skills/<tên>` (không chép: manifest không cho trùng tên), rồi sửa `path` và `active_in_this_repo` trong `MANIFEST.json`, bảng và đoạn mở đầu ở đây, THIRD_PARTY_NOTICES.md và CLAUDE.md. `check_skills.py` bắt cờ `active_in_this_repo` lệch với chỗ skill nằm (true chỉ khi dưới `.claude/skills/`) và thư mục không có trong manifest.
 - **Nâng phiên bản** (cố ý, có đọc diff): clone upstream ở commit mới vào thư mục trống, đọc diff, nhất là mã chạy được và chỉ dẫn mới; chép đúng các file đã liệt kê; chạy `python3 scripts/check_skills.py --update <tên> --commit <sha đầy đủ>` (`--commit` là bắt buộc, và script từ chối khi file đổi mà commit vẫn là commit đang ghim, để manifest không gán bản mới cho commit của bản cũ); sửa commit và ngày trong THIRD_PARTY_NOTICES.md và bảng trên; mở PR.
 - **Thêm skill mới**: giấy phép phải cho phép chép lại và được mang theo; đọc toàn bộ `SKILL.md`; quét ký tự Unicode ẩn, cụm chỉ dẫn đáng ngờ và mã gọi mạng hoặc chạy lệnh; không chép hook hay launcher tải file thực thi; ghi file bỏ lại vào `omitted` của manifest.

@@ -15,6 +15,10 @@ Kiểm tra này là việc máy làm được nên không giao cho người đ�
   * commit phải là SHA 40 ký tự; nguồn phải là GitHub;
   * `skills/README.md` phải nhắc tên từng skill; không có symlink.
 
+Skill do chính kit viết ghi `"origin": "kit"`: không có nguồn, commit hay SHA-256 để ghim (git đã giữ lịch sử của nó),
+nên chỉ kiểm vị trí, cờ, SKILL.md, tên, README, symlink và file rác. Mục như vậy mà còn ghi `source`, `commit` hay `files` là lỗi,
+để không ai tắt được phép so SHA-256 của một bản chép chỉ bằng cách thêm `origin`.
+
 Chỉ dùng thư viện chuẩn. Không có tên file nào được bỏ qua: `__pycache__` hay `.DS_Store` nằm trong một skill cũng là lỗi
 (file bị `git add -f` vẫn được `cp -r` sang repo khác). Chạy script của skill ngay trong kho thì xóa `__pycache__` trước khi kiểm.
 """
@@ -37,6 +41,8 @@ COMMIT = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SKILL_PATH = re.compile(r"^(skills|\.claude/skills)/([A-Za-z0-9][A-Za-z0-9._-]*)$")
 REQUIRED = ("name", "path", "source", "commit", "license", "files", "active_in_this_repo")
+KIT_REQUIRED = ("name", "path", "active_in_this_repo")
+VENDORED_ONLY = ("source", "commit", "license", "files", "upstream_path", "omitted")
 
 
 def sha256_of(path: Path) -> str:
@@ -89,7 +95,12 @@ def load(root: Path) -> dict:
 def check_entry(root: Path, entry: dict, readme: str) -> list[str]:
     problems: list[str] = []
     label = entry.get("name", "?")
-    missing = [key for key in REQUIRED if key not in entry]
+    own = "origin" in entry
+    if own and entry["origin"] != "kit":
+        return [f"{label}: origin `{entry['origin']}` không hợp lệ (chỉ có `kit`, cho skill tự viết)"]
+    if own and (mixed := [key for key in VENDORED_ONLY if key in entry]):
+        return [f"{label}: skill tự viết (origin kit) không được ghi {', '.join(mixed)}; bản chép từ bên ngoài thì bỏ `origin`"]
+    missing = [key for key in (KIT_REQUIRED if own else REQUIRED) if key not in entry]
     if missing:
         return [f"{label}: thiếu trường {', '.join(missing)} trong manifest"]
     match = SKILL_PATH.match(entry["path"])
@@ -102,6 +113,30 @@ def check_entry(root: Path, entry: dict, readme: str) -> list[str]:
             f"{label}: active_in_this_repo là {json.dumps(entry['active_in_this_repo'])} nhưng `{entry['path']}` "
             f"{'được Claude tự nạp' if loaded else 'không được Claude tự nạp'}: đưa skill sang đúng thư mục hoặc sửa cờ"
         )
+    if f"`{label}`" not in readme:
+        problems.append(f"{label}: skills/README.md chưa nhắc tới skill này (đặt tên trong dấu `)")
+    return problems + (check_own(root, entry) if own else check_vendored(root, entry))
+
+
+def check_name(directory: Path, name: str) -> list[str]:
+    found = frontmatter_name((directory / "SKILL.md").read_text(encoding="utf-8"))
+    return [] if found == name else [f"{name}: `name:` trong SKILL.md là `{found}`, phải trùng tên thư mục `{name}`"]
+
+
+def check_own(root: Path, entry: dict) -> list[str]:
+    label = entry["name"]
+    directory = root / entry["path"]
+    if not directory.is_dir() or directory.is_symlink():
+        return [f"{label}: không thấy thư mục {entry['path']}"]
+    actual, links = tree(directory)
+    problems = [f"{label}: symlink `{link}` không được phép trong kho" for link in links]
+    problems += [f"{label}: `{name}` là file rác (__pycache__/.DS_Store): xóa nó, kể cả khi đã được commit" for name in junk(actual)]
+    return problems + (check_name(directory, label) if "SKILL.md" in actual else [f"{label}: thiếu SKILL.md"])
+
+
+def check_vendored(root: Path, entry: dict) -> list[str]:
+    problems: list[str] = []
+    label = entry["name"]
     if not entry["source"].startswith("https://github.com/"):
         problems.append(f"{label}: nguồn phải là một repo GitHub, không phải `{entry['source']}`")
     if not COMMIT.match(entry["commit"]):
@@ -111,8 +146,6 @@ def check_entry(root: Path, entry: dict, readme: str) -> list[str]:
     for relative, digest in entry["files"].items():
         if not SHA256.match(str(digest)):
             problems.append(f"{label}: SHA-256 của `{relative}` không hợp lệ")
-    if f"`{label}`" not in readme:
-        problems.append(f"{label}: skills/README.md chưa nhắc tới skill này (đặt tên trong dấu `)")
 
     directory = root / entry["path"]
     if not directory.is_dir() or directory.is_symlink():
@@ -134,9 +167,7 @@ def check_entry(root: Path, entry: dict, readme: str) -> list[str]:
     if "SKILL.md" not in entry["files"] or not skill_md.is_file():
         problems.append(f"{label}: thiếu SKILL.md")
     else:
-        found = frontmatter_name(skill_md.read_text(encoding="utf-8"))
-        if found != entry["name"]:
-            problems.append(f"{label}: `name:` trong SKILL.md là `{found}`, phải trùng tên thư mục `{entry['name']}`")
+        problems += check_name(directory, label)
     return problems
 
 
@@ -176,6 +207,8 @@ def update(root: Path, name: str, commit: str) -> None:
     entry = next((item for item in manifest["skills"] if item.get("name") == name), None)
     if entry is None:
         raise SystemExit(f"không có skill `{name}` trong manifest")
+    if "origin" in entry:
+        raise SystemExit(f"`{name}` là skill kit tự viết, không có bản ghim để ghi lại")
     if not COMMIT.match(commit):
         raise SystemExit("--commit phải là SHA đầy đủ 40 ký tự hex")
     directory = root / entry["path"]
@@ -214,8 +247,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"check_skills: {len(problems)} lỗi", file=sys.stderr)
         return 1
     manifest = load(ROOT)
-    total = sum(len(entry["files"]) for entry in manifest["skills"])
-    print(f"check_skills: OK, {len(manifest['skills'])} skill, {total} file khớp bản đã ghim")
+    vendored = [entry for entry in manifest["skills"] if "origin" not in entry]
+    total = sum(len(entry["files"]) for entry in vendored)
+    own = len(manifest["skills"]) - len(vendored)
+    print(f"check_skills: OK, {len(vendored)} skill chép ({total} file khớp bản đã ghim), {own} skill tự viết")
     return 0
 
 

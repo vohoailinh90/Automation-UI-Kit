@@ -1,0 +1,137 @@
+/*
+ * Theme "phòng lab": ghi đè token shadcn trên phần tử bọc, không sửa :root của dự án.
+ *
+ * - Cả app dùng kiểu này: đặt class `tech-lab` trên <html>.
+ * - Chỉ một trang: đặt trên phần tử bọc trang, VÀ trên phần nội dung render qua portal
+ *   (SelectContent, DialogContent, DropdownMenuContent...), vì portal nằm ngoài phần tử bọc.
+ * - Muốn màu thương hiệu khác: đổi --primary, --lab-signal và --accent ở CẢ HAI khối.
+ */
+:root.tech-lab,
+.tech-lab {
+  --radius: 0.75rem;
+  --background: #f5f7fc;
+  --foreground: #142340;
+  --card: #ffffff;
+  --card-foreground: #142340;
+  --popover: #ffffff;
+  --popover-foreground: #142340;
+  --primary: #235fea;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0fa;
+  --secondary-foreground: #142340;
+  --muted: #edf2fa;
+  --muted-foreground: #4f617a;
+  --accent: #e3edff;
+  --accent-foreground: #142340;
+  --border: #dfe6f1;
+  --input: #c3cfe0;
+  --ring: #235fea;
+
+  /* Màu "tín hiệu": mục đang chọn, liên kết, nhãn. Đủ 4.5:1 để làm chữ. */
+  --lab-signal: #1d56d8;
+  --lab-up: #0b8f5f;
+  --lab-down: #64748b;
+  --lab-cable: #44607f;
+  --lab-dot: #d3dcea;
+  /* Ba mặt của hình thiết bị: đỉnh, trước, cạnh. */
+  --device-top: #5cc8f5;
+  --device-front: #1b86c9;
+  --device-side: #0f5f97;
+  --device-ink: #ffffff;
+
+  /* Bảng tối cố định (hero, console, banner): giữ tối ở cả theme sáng. */
+  --lab-stage: #040d1c;
+  --lab-stage-raised: #0b192e;
+  --lab-stage-line: #2f4c6d;
+  --lab-stage-text: #f3f7ff;
+  --lab-stage-muted: #afc2db;
+  --lab-stage-signal: #52caff;
+  --lab-stage-ok: #6eebc2;
+
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --lab-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Trong layer để class tiện ích của Tailwind (text-white...) vẫn thắng. */
+@layer base {
+  .tech-lab {
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+:root.dark.tech-lab,
+.dark .tech-lab {
+  --background: #040d1c;
+  --foreground: #f3f7ff;
+  --card: #0b192e;
+  --card-foreground: #f3f7ff;
+  --popover: #0b192e;
+  --popover-foreground: #f3f7ff;
+  --primary: #2364ed;
+  --primary-foreground: #ffffff;
+  --secondary: #11233c;
+  --secondary-foreground: #f3f7ff;
+  --muted: #11233c;
+  --muted-foreground: #afc2db;
+  --accent: #102e4a;
+  --accent-foreground: #f3f7ff;
+  --border: #233951;
+  --input: #3a5674;
+  --ring: #52caff;
+
+  --lab-signal: #52caff;
+  --lab-up: #2fd08c;
+  --lab-down: #94a3b8;
+  --lab-cable: #a9d3f0;
+  --lab-dot: #16283f;
+}
+
+/* ---- Lộ trình bằng cáp ---- */
+.lab-cable,
+.lab-plug {
+  transition-duration: 260ms;
+  transition-timing-function: var(--lab-ease);
+}
+.lab-cable {
+  transition-property: d;
+}
+.lab-plug {
+  transition-property: transform;
+}
+
+/* ---- Con trỏ console ---- */
+.lab-caret {
+  animation: lab-caret 1.1s steps(1) infinite;
+}
+@keyframes lab-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---- React Flow: nối token vào biến của thư viện ---- */
+.tech-lab .react-flow {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--lab-dot);
+  --xy-edge-stroke: var(--lab-cable);
+  --xy-edge-stroke-selected: var(--lab-signal);
+  --xy-connectionline-stroke: var(--lab-signal);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-cable,
+  .lab-plug {
+    transition: none;
+  }
+  .lab-caret {
+    animation: none;
+  }
+}
